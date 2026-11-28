@@ -66,10 +66,10 @@ router.post('/', uploadStl.single('model'), async (req, res) => {
     // 4. Create the CustomQuote record with status QUEUED
     const quote = await prisma.customQuote.create({
       data: {
-        originalName: req.file.originalname,
-        stlPath: req.file.filename, // Store relative filename so both host & container resolve it
-        layerHeight,
-        infill,
+        originalFileName: req.file.originalname,
+        stlFilePath: req.file.filename, // Store relative filename so both host & container resolve it
+        layerHeightMm: layerHeight,
+        infillPercentage: infill,
         status: 'QUEUED',
         filamentId: filament.id,
       },
@@ -88,9 +88,13 @@ router.post('/', uploadStl.single('model'), async (req, res) => {
         infill,
         filament: {
           id: filament.id,
-          material: filament.material,
+          materialType: filament.materialType,
           pricePerGram: Number(filament.pricePerGram),
-          density: Number(filament.density || 1.24),
+          density: Number(filament.densityGPerCm3 || 1.24),
+          // Physical print temperatures must travel with the job: the worker has no
+          // other way to know this spool is PETG at 240C rather than PLA at 210C.
+          nozzleTempC: filament.nozzleTempC,
+          bedTempC: filament.bedTempC,
         },
       },
       { jobId: `quote-${quote.id}` }
@@ -120,8 +124,7 @@ router.get('/:id', async (req, res) => {
           select: {
             id: true,
             name: true,
-            material: true,
-            colorName: true,
+            materialType: true,
             colorHex: true,
             pricePerGram: true,
           },

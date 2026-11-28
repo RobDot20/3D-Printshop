@@ -19,6 +19,14 @@ RUN npm ci --workspace=apps/slicer-worker --include-workspace-root
 
 COPY --chown=node:node packages/shared ./packages/shared
 COPY --chown=node:node apps/slicer-worker ./apps/slicer-worker
+
+# The schema lives in apps/api. Copy it together with the shared Prisma CLI config
+# so the worker generates its client from the same single source of truth.
+COPY --chown=node:node apps/api/prisma ./apps/api/prisma
+COPY --chown=node:node apps/api/prisma.config.ts ./apps/api/
+
+RUN cd apps/api && npx prisma generate
+
 COPY --chown=node:node docker/slicer-profiles /app/profiles
 
-CMD ["node", "apps/slicer-worker/src/index.js"]
+CMD ["node", "apps/slicer-worker/src/worker.js"]

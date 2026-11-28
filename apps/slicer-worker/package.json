@@ -2,10 +2,10 @@
   "name": "slicer-worker",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/index.js",
+  "main": "src/worker.js",
   "scripts": {
-    "dev": "node --watch src/index.js",
-    "start": "node src/index.js"
+    "dev": "node --watch src/worker.js",
+    "start": "node src/worker.js"
   },
   "dependencies": {
     "@printshop/shared": "1.0.0",
@@ -15,5 +15,8 @@
     "dotenv": "^16.6.1",
     "ioredis": "^5.11.1",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "prisma": "^7.10.1"
   }
 }

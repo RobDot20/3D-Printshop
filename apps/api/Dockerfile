@@ -15,7 +15,7 @@ RUN npm ci --workspace=apps/api --include-workspace-root
 COPY --chown=node:node packages/shared ./packages/shared
 COPY --chown=node:node apps/api ./apps/api
 
-RUN npx prisma generate --schema=apps/api/prisma/schema.prisma
+RUN cd apps/api && npx prisma generate
 
 EXPOSE 4000
 CMD ["node", "apps/api/src/index.js"]

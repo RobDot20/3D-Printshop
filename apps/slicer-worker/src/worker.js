@@ -8,6 +8,7 @@ import fs from 'node:fs/promises';
 import prisma from './lib/prisma.js';
 import { parsePrusaGcodeMetadata } from './lib/gcodeParser.js';
 import { calculateQuotePrice } from './lib/pricing.js';
+import { buildSlicerArgs, resolveSlicerProfiles } from './lib/slicerArgs.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -29,27 +30,20 @@ async function processSlicingJob(job) {
 
   await fs.mkdir(GCODE_DIR, { recursive: true });
 
-  // 1. Build safe CLI arguments for PrusaSlicer
-  // --ensure-on-bed drops floating geometry to Z=0; --center aligns it on a 220x220mm Ender 3 bed
-  const cliArgs = [
-    '--export-gcode',
-    '--center', '110,110',
-    '--ensure-on-bed',
-    '--layer-height', String(layerHeight),
-    '--first-layer-height', '0.2',
-    '--fill-density', `${infill}%`,
-    '--filament-diameter', '1.75',
-    '--filament-density', String(filament.density || 1.24),
-    '--nozzle-diameter', '0.4',
-    '--perimeters', '3',
-    '--output', outputGcodePath,
+  // 1. Build the PrusaSlicer CLI arguments from the printer profile + the filament
+  //    temperatures stored on the Filament row in PostgreSQL
+  const cliArgs = buildSlicerArgs({
     inputStlPath,
-  ];
+    outputGcodePath,
+    layerHeight,
+    infill,
+    filament,
+    profilePaths: resolveSlicerProfiles(),
+  });
 
-  // Optional: If you have a base printer profile .ini mounted, prepend: '--load', '/app/profiles/ender3.ini'
-  if (process.env.PRUSA_PROFILE_PATH) {
-    cliArgs.unshift('--load', process.env.PRUSA_PROFILE_PATH);
-  }
+  console.log(
+    `[Worker] Slicing with ${filament.materialType ?? 'unknown material'} at nozzle ${filament.nozzleTempC}C / bed ${filament.bedTempC}C`
+  );
 
   // 2. Run headless PrusaSlicer CLI with a 60-second timeout
   await execFileAsync(PRUSA_SLICER_BIN, cliArgs, {
@@ -75,10 +69,10 @@ async function processSlicingJob(job) {
     where: { id: quoteId },
     data: {
       status: 'COMPLETED',
-      gcodePath: gcodeFileName,
-      printTimeSeconds,
-      filamentGrams,
-      totalPrice,
+      gcodeFilePath: gcodeFileName,
+      estimatedTimeSec: printTimeSeconds,
+      estimatedWeightG: filamentGrams,
+      calculatedPrice: totalPrice,
     },
   });
 
@@ -102,7 +96,7 @@ const worker = new Worker(
         await prisma.customQuote
           .update({
             where: { id: job.data.quoteId },
-            data: { status: 'FAILED' },
+            data: { status: 'FAILED', errorMessage: error.message },
           })
           .catch((dbErr) => console.error('[Worker] Failed to update quote status:', dbErr));
       }
