@@ -50,24 +50,25 @@ export async function parsePrusaGcodeMetadata(gcodeFilePath, filamentDensity = 1
   }
   const printTimeSeconds = parseDurationToSeconds(timeMatch[1].trim());
 
-  // 2. Parse filament weight in grams
+  // 2. Parse filament weight in grams and length in mm
   // Matches: "; total filament used [g] = 28.45" or "; filament used [g] = 28.45"
   const gramMatch = tailText.match(/;\s*(?:total\s+)?filament used \[g\]\s*=\s*([\d.]+)/i);
   let filamentGrams = gramMatch ? Number.parseFloat(gramMatch[1]) : 0;
+
+  // Matches: "; total filament used [mm] = 9542.31" or "; filament used [mm] = 9542.31"
+  const mmMatch = tailText.match(/;\s*(?:total\s+)?filament used \[mm\]\s*=\s*([\d.]+)/i);
+  const filamentLengthMm = mmMatch ? Number(Number.parseFloat(mmMatch[1]).toFixed(2)) : null;
 
   // Fallback: if PrusaSlicer output 0g (e.g., density not set in profile), compute from [cm3] or [mm]
   if (filamentGrams <= 0) {
     const cm3Match = tailText.match(/;\s*filament used \[cm3\]\s*=\s*([\d.]+)/i);
     if (cm3Match) {
       filamentGrams = Number.parseFloat(cm3Match[1]) * filamentDensity;
-    } else {
-      const mmMatch = tailText.match(/;\s*filament used \[mm\]\s*=\s*([\d.]+)/i);
-      if (mmMatch) {
-        const lengthMm = Number.parseFloat(mmMatch[1]);
-        // Volume of 1.75mm diameter cylinder in cm3 = (pi * (0.875^2) * lengthMm) / 1000
-        const volumeCm3 = (Math.PI * Math.pow(1.75 / 2, 2) * lengthMm) / 1000;
-        filamentGrams = volumeCm3 * filamentDensity;
-      }
+    } else if (mmMatch) {
+      const lengthMm = Number.parseFloat(mmMatch[1]);
+      // Volume of 1.75mm diameter cylinder in cm3 = (pi * (0.875^2) * lengthMm) / 1000
+      const volumeCm3 = (Math.PI * Math.pow(1.75 / 2, 2) * lengthMm) / 1000;
+      filamentGrams = volumeCm3 * filamentDensity;
     }
   }
 
@@ -80,5 +81,6 @@ export async function parsePrusaGcodeMetadata(gcodeFilePath, filamentDensity = 1
   return {
     printTimeSeconds,
     filamentGrams: Number(filamentGrams.toFixed(2)),
+    filamentLengthMm,
   };
 }

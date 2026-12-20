@@ -19,13 +19,21 @@ const SLICING_QUEUE_NAME = 'slicing-queue';
 const redisConnection = new IORedis(process.env.REDIS_URL, { maxRetriesPerRequest: null });
 
 async function processSlicingJob(job) {
-  const { quoteId, stlFileName, layerHeight, infill, filament } = job.data;
+  const { quoteId, stlFileName, filament } = job.data;
+  const layerHeightMm = job.data.layerHeightMm ?? job.data.layerHeight;
+  const infillPercentage = job.data.infillPercentage ?? job.data.infill;
+  const densityGPerCm3 = Number(filament?.densityGPerCm3 ?? filament?.density ?? 1.24);
 
   const inputStlPath = path.join(UPLOAD_DIR, stlFileName);
   const gcodeFileName = stlFileName.replace(/\.stl$/i, '.gcode');
   const outputGcodePath = path.join(GCODE_DIR, gcodeFileName);
 
   console.log(`[Worker] Starting job ${job.id} for Quote ${quoteId} (${stlFileName})`);
+
+  await prisma.customQuote.update({
+    where: { id: quoteId },
+    data: { status: 'SLICING', errorMessage: null },
+  });
 
   await fs.mkdir(GCODE_DIR, { recursive: true });
 
@@ -35,11 +43,11 @@ async function processSlicingJob(job) {
     '--export-gcode',
     '--center', '110,110',
     '--ensure-on-bed',
-    '--layer-height', String(layerHeight),
+    '--layer-height', String(layerHeightMm),
     '--first-layer-height', '0.2',
-    '--fill-density', `${infill}%`,
+    '--fill-density', `${infillPercentage}%`,
     '--filament-diameter', '1.75',
-    '--filament-density', String(filament.density || 1.24),
+    '--filament-density', String(densityGPerCm3),
     '--nozzle-diameter', '0.4',
     '--perimeters', '3',
     '--output', outputGcodePath,
@@ -57,10 +65,10 @@ async function processSlicingJob(job) {
     maxBuffer: 10 * 1024 * 1024,
   });
 
-  // 3. Parse the generated G-code footer for time and filament mass
-  const { printTimeSeconds, filamentGrams } = await parsePrusaGcodeMetadata(
+  // 3. Parse the generated G-code footer for time, filament mass, and length
+  const { printTimeSeconds, filamentGrams, filamentLengthMm } = await parsePrusaGcodeMetadata(
     outputGcodePath,
-    filament.density
+    densityGPerCm3
   );
 
   // 4. Calculate total quote price
@@ -75,10 +83,12 @@ async function processSlicingJob(job) {
     where: { id: quoteId },
     data: {
       status: 'COMPLETED',
-      gcodePath: gcodeFileName,
-      printTimeSeconds,
-      filamentGrams,
-      totalPrice,
+      gcodeFilePath: gcodeFileName,
+      estimatedTimeSec: printTimeSeconds,
+      estimatedWeightG: filamentGrams,
+      estimatedLengthMm: filamentLengthMm,
+      calculatedPrice: totalPrice,
+      errorMessage: null,
     },
   });
 
@@ -102,7 +112,10 @@ const worker = new Worker(
         await prisma.customQuote
           .update({
             where: { id: job.data.quoteId },
-            data: { status: 'FAILED' },
+            data: {
+              status: 'FAILED',
+              errorMessage: error.message,
+            },
           })
           .catch((dbErr) => console.error('[Worker] Failed to update quote status:', dbErr));
       }

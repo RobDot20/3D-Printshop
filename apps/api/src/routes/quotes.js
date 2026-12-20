@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import prisma from '../lib/prisma.js';
 import { slicingQueue } from '../lib/queue.js';
@@ -7,6 +8,22 @@ import { uploadStl, validateStlStructure } from '../middleware/uploadStl.js';
 const router = Router();
 
 const ALLOWED_LAYER_HEIGHTS = [0.12, 0.2, 0.28];
+
+function formatQuote(quote) {
+  return {
+    ...quote,
+    calculatedPrice:
+      quote.calculatedPrice !== null && quote.calculatedPrice !== undefined
+        ? Number(quote.calculatedPrice)
+        : null,
+    filament: quote.filament
+      ? {
+          ...quote.filament,
+          pricePerGram: Number(quote.filament.pricePerGram),
+        }
+      : quote.filament,
+  };
+}
 
 /**
  * POST /api/quotes
@@ -64,12 +81,17 @@ router.post('/', uploadStl.single('model'), async (req, res) => {
     }
 
     // 4. Create the CustomQuote record with status QUEUED
+    const quoteId = crypto.randomUUID();
+    const jobId = `quote-${quoteId}`;
+
     const quote = await prisma.customQuote.create({
       data: {
-        originalName: req.file.originalname,
-        stlPath: req.file.filename, // Store relative filename so both host & container resolve it
-        layerHeight,
-        infill,
+        id: quoteId,
+        originalFileName: req.file.originalname,
+        stlFilePath: req.file.filename, // Relative filename resolved by both host & containers
+        layerHeightMm: layerHeight,
+        infillPercentage: infill,
+        bullMqJobId: jobId,
         status: 'QUEUED',
         filamentId: filament.id,
       },
@@ -84,21 +106,21 @@ router.post('/', uploadStl.single('model'), async (req, res) => {
       {
         quoteId: quote.id,
         stlFileName: req.file.filename,
-        layerHeight,
-        infill,
+        layerHeightMm: layerHeight,
+        infillPercentage: infill,
         filament: {
           id: filament.id,
-          material: filament.material,
+          materialType: filament.materialType,
           pricePerGram: Number(filament.pricePerGram),
-          density: Number(filament.density || 1.24),
+          densityGPerCm3: Number(filament.densityGPerCm3 ?? 1.24),
         },
       },
-      { jobId: `quote-${quote.id}` }
+      { jobId }
     );
 
     return res.status(202).json({
       message: 'Model uploaded and queued for slicing.',
-      quote,
+      quote: formatQuote(quote),
     });
   } catch (error) {
     console.error('[POST /api/quotes] Error:', error);
@@ -120,10 +142,11 @@ router.get('/:id', async (req, res) => {
           select: {
             id: true,
             name: true,
-            material: true,
-            colorName: true,
+            brand: true,
+            materialType: true,
             colorHex: true,
             pricePerGram: true,
+            densityGPerCm3: true,
           },
         },
       },
@@ -133,7 +156,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Quote not found.' });
     }
 
-    return res.json(quote);
+    return res.json(formatQuote(quote));
   } catch (error) {
     console.error('[GET /api/quotes/:id] Error:', error);
     return res.status(500).json({ error: 'Failed to fetch quote status.' });
