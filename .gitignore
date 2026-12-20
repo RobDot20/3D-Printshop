@@ -24,3 +24,6 @@ uploads/
 .DS_Store
 .vscode/
 *.log
+
+# Local AI agent skills
+.agent/

@@ -1,0 +1,9 @@
+.git
+.agent/
+.agents/
+.claude/
+.windsurf/
+.env
+*.env
+node_modules/
+dist/
