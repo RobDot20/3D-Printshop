@@ -3,7 +3,7 @@
 ## Monorepo Map
 
 - `apps/api/` — Express REST API + Prisma 7 (`@prisma/client` + `@prisma/adapter-pg`), BullMQ producer, Multer uploads.
-- `apps/client/` — React 19 + Vite frontend (`@react-three/fiber`, `@react-three/drei`, `three`), served by Nginx (`printshop-web` on port `8085`).
+- `apps/client/` — React 19 + Vite frontend (`@react-three/fiber`, `@react-three/drei`, `three`), served by Nginx (`printshop-web` bound to `127.0.0.1:8085` and attached to `nginx_default` as alias `printshop` for `http://printshop.home`, proxying `/api/` and `/data/catalog/` to `api:4000`).
 - `apps/slicer-worker/` — BullMQ worker consuming Redis slicing jobs and invoking PrusaSlicer / CuraEngine.
 - `packages/shared/` — Workspace package (`@printshop/shared`) shared by `api` and `slicer-worker`.
 - `docker/slicer-profiles/` — Printer/slicer INI profiles (e.g., `standard_pla.ini`) copied into `slicer-worker` (`/app/profiles`).
