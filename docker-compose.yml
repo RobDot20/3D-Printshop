@@ -6,6 +6,7 @@ services:
       - "com.centurylinklabs.watchtower.enable=false"
     restart: unless-stopped
     environment:
+      TZ: Europe/Bucharest
       POSTGRES_USER: ${DB_USER:-printadmin}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME:-printshop}
@@ -27,6 +28,8 @@ services:
     labels:
       - "com.centurylinklabs.watchtower.enable=false"
     restart: unless-stopped
+    environment:
+      TZ: Europe/Bucharest
     command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
     volumes:
       - /home/pepe/volumes/printshop/redis:/data
@@ -43,6 +46,8 @@ services:
     restart: unless-stopped
     user: "1000:1000"
     env_file: .env
+    environment:
+      TZ: Europe/Bucharest
     volumes:
       - /home/pepe/volumes/printshop/catalog-models:/data/catalog
       - /home/pepe/volumes/printshop/customer-uploads:/data/uploads
@@ -68,6 +73,7 @@ services:
     user: "1000:1000"
     env_file: .env
     environment:
+      TZ: Europe/Bucharest
       PRUSA_PROFILE_PATH: /app/profiles/standard_pla.ini
     volumes:
       - /home/pepe/volumes/printshop/customer-uploads:/data/uploads:ro
@@ -91,18 +97,20 @@ services:
     labels:
       - "com.centurylinklabs.watchtower.enable=false"
     restart: unless-stopped
+    environment:
+      TZ: Europe/Bucharest
     ports:
       - "127.0.0.1:8085:80"
     depends_on:
       - api
     networks:
       printshop_internal: {}
-      nginx_default:
+      proxy:
         aliases:
           - printshop
 
 networks:
   printshop_internal:
     driver: bridge
-  nginx_default:
+  proxy:
     external: true
