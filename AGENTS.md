@@ -28,3 +28,9 @@
 - Never read or print `.env` or `apps/api/.env`.
 - Never run `docker compose down -v`.
 - Always validate compose changes with `docker compose config --quiet`, then verify with `docker compose ps` and `docker compose logs`.
+
+## Project Plan (Lazy-Loaded)
+Project specs and phase plans live in `docs/plan/`.
+- **Do NOT read `docs/plan/` by default** on small fixes or localized tasks.
+- Only open `docs/plan/README.md` first when starting a new phase, making architectural decisions, or checking scope—then read only the specific topic file(s) relevant to the current task.
+- When a phase completes or an architectural decision changes, update the relevant file and bump the status in `docs/plan/README.md`.
