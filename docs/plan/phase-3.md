@@ -1,7 +1,7 @@
-# Phase 3 — Custom Print Uploader & Ready-Made Catalog
+# Phase 3 — Custom Print Uploader & Printed-to-Order Catalog
 
 ## Goal
-Build the two primary customer shopping experiences: the `/print-custom` instant slicing configurator and the eMAG-style `/catalog` + `/catalog/:slug` printed-to-order storefront.
+Build the two primary customer shopping experiences: the `/print-custom` instant slicing configurator and the eMAG-style `/catalog` + `/catalog/:slug` printed-to-order storefront (pre-configured 3D models printed to order — never pre-printed shelf stock; use Romanian copy like *"Printat la comandă"*, never *"gata făcut"* or *"în stoc gata de livrare"*).
 
 ## Tasks
 1. **Custom Print Uploader (`apps/client/src/pages/CustomPrintPage.jsx`):**
@@ -13,12 +13,10 @@ Build the two primary customer shopping experiences: the `/print-custom` instant
        - **Infill:** preset buttons (`15%`, `25%`, `50%`, `100%`).
        - **Suporturi:** toggle switch (*Nu / Da — pentru console și forme suspendate*).
        - **Scalare:** numeric input / slider (`25% – 500%`, default `100%`) updating live 3D scale and bed-fit warning immediately.
-   - **Quote Calculation & Polling:**
-     - Button *"Calculează prețul"* submits `POST /api/quotes` multipart form.
-     - Polls `GET /api/quotes/:id` every `1.5s` while `status` is `QUEUED` or `SLICING` (shows friendly Romanian progress indicator).
-     - On parameter change after slicing, marks quote outdated and prompts recalculation before adding to cart.
-     - On `FAILED`: shows clear Romanian error (e.g., oversized mesh, invalid `.3mf`).
-     - On `COMPLETED`: renders quote summary card (**Preț total RON**, **Greutate estimată `g`**, **Timp de printare**, **Dimensiuni `X × Y × Z mm`**) + quantity selector + *"Adaugă în coș"* button.
+   - **Instant Hybrid Estimate & Cart Action:**
+     - Computes `liveEstimate` instantaneously in the browser via `estimatePrintFromGeometry` (`@printshop/shared`) using triangle geometry metrics emitted by `ModelViewer3D` (`frameloop="demand"`). Zero server/PrusaSlicer calls while adjusting scale, filament, infill, layer height, or supports.
+     - Displays rounded-up `.00`/`.50` RON estimate, estimated weight (`~g`), time (`~h min`), dimensions (`mm`), and a clear Romanian note that exact PrusaSlicer slicing runs after checkout (typically lowering the final phone-confirmed price).
+     - Clicking *"Adaugă în coș"* uploads once via `POST /api/quotes` (server verifies geometry in pure JS, returns `201` `status: ESTIMATED` and caches per config fingerprint) and adds the `custom` item to `printshop_cart_v1`.
 2. **Catalog Grid (`apps/client/src/pages/CatalogPage.jsx`):**
    - eMAG-style browseable layout:
      - Top bar with live search input (synced with URL `?search=`), result count, and sort dropdown (*Populare*, *Preț crescător*, *Preț descrescător*, *Cele mai noi*).

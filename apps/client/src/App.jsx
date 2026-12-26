@@ -1,122 +1,108 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { BrowserRouter, Route, Routes } from 'react-router';
+import {
+  CreditCard,
+  FileQuestion,
+  PackageSearch,
+  ShieldCheck,
+  ShoppingCart,
+} from 'lucide-react';
+import Layout from './components/Layout.jsx';
+import CatalogPage from './pages/CatalogPage.jsx';
+import CustomPrintPage from './pages/CustomPrintPage.jsx';
+import HomePage from './pages/HomePage.jsx';
+import PlaceholderPage from './pages/PlaceholderPage.jsx';
+import ProductDetailPage from './pages/ProductDetailPage.jsx';
 
-function App() {
-  const [count, setCount] = useState(0)
-
+export default function App() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<HomePage />} />
 
-      <div className="ticks"></div>
+          <Route path="print-custom" element={<CustomPrintPage />} />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <Route path="catalog" element={<CatalogPage />} />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          <Route path="catalog/:slug" element={<ProductDetailPage />} />
+
+          <Route
+            path="cos"
+            element={
+              <PlaceholderPage
+                title="Coș de cumpărături"
+                description="Coșul partajat pentru modelele din catalog și ofertele personalizate va fi disponibil în Faza 4."
+                phaseLabel="În lucru · Faza 4"
+                icon={ShoppingCart}
+                secondaryAction={{ to: '/catalog', label: 'Explorează modelele' }}
+              />
+            }
+          />
+
+          <Route
+            path="checkout"
+            element={
+              <PlaceholderPage
+                title="Finalizare cerere de comandă"
+                description="Formularul de comandă fără cont (cu confirmare telefonică, fără plată online în avans) va fi disponibil în Faza 4."
+                phaseLabel="În lucru · Faza 4"
+                icon={CreditCard}
+                primaryAction={{ to: '/cos', label: 'Înapoi la coș' }}
+              />
+            }
+          />
+
+          <Route
+            path="comanda"
+            element={
+              <PlaceholderPage
+                title="Verifică Comanda"
+                description="Căutarea comenzilor după cod (ORD-XXXXXX) și date de contact, statusul printării și previzualizarea 3D a pieselor vor fi disponibile în Faza 4."
+                phaseLabel="În lucru · Faza 4"
+                icon={PackageSearch}
+              />
+            }
+          />
+
+          <Route
+            path="comanda/:orderCode"
+            element={
+              <PlaceholderPage
+                title="Detalii Comandă"
+                description="Urmărirea în timp real a statusului comenzii și previzualizarea 3D a pieselor comandate vor fi disponibile în Faza 4."
+                phaseLabel="În lucru · Faza 4"
+                icon={PackageSearch}
+                primaryAction={{ to: '/comanda', label: 'Caută altă comandă' }}
+              />
+            }
+          />
+
+          <Route
+            path="admin"
+            element={
+              <PlaceholderPage
+                title="Panou Administrare"
+                description="Consola protejată pentru gestionarea comenzilor, descărcarea fișierelor .STL/.3MF/.GCODE, administrarea catalogului și a filamentelor va fi disponibilă în Faza 5."
+                phaseLabel="În lucru · Faza 5"
+                icon={ShieldCheck}
+              />
+            }
+          />
+
+          <Route
+            path="*"
+            element={
+              <PlaceholderPage
+                title="Pagina nu a fost găsită"
+                description="Adresa accesată nu există sau a fost mutată. Revino la pagina principală pentru a continua."
+                phaseLabel="Eroare 404"
+                icon={FileQuestion}
+                secondaryAction={{ to: '/catalog', label: 'Vezi catalogul' }}
+              />
+            }
+          />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
 }
-
-export default App

@@ -8,7 +8,7 @@ Connect custom quotes and catalog prints through a persistent Cart, implement gu
    - Persists cart items in `localStorage` (`printshop_cart_v1`).
    - Supports mixed item types:
      - `catalog`: `{ key, type: 'catalog', catalogModelId, slug, title, thumbnailUrl, filamentId, filamentName, materialType, colorHex, unitPrice, quantity }`
-     - `custom`: `{ key, type: 'custom', customQuoteId, originalFileName, fileFormat, filamentId, filamentName, materialType, colorHex, layerHeightMm, infillPercentage, supportsEnabled, scalePercentage, estimatedWeightG, estimatedTimeSec, dimensionsMm, unitPrice, quantity }`
+     - `custom`: `{ key, type: 'custom', customQuoteId, quoteStatus, originalFileName, fileFormat, filamentId, filamentName, materialType, colorHex, layerHeightMm, infillPercentage, supportsEnabled, scalePercentage, estimatedWeightG, estimatedTimeSec, dimensionsMm, unitPrice, quantity }`
    - Exposes `addItem`, `updateQuantity`, `removeItem`, `clearCart`, `itemCount`, and `subtotal`.
    - Wire *"Adaugă în coș"* buttons in `CustomPrintPage` and `ProductDetailPage` and live badge in `Navbar`.
 2. **Recent Orders Helper (`apps/client/src/lib/recentOrders.js`):**
@@ -31,7 +31,7 @@ Connect custom quotes and catalog prints through a persistent Cart, implement gu
    - Visual status timeline mapped to `OrderStatus`:
      - `NEW_REQUEST` (*Cerere nouă*) → `CONFIRMED` (*Confirmată telefonic*) → `PRINTING` (*În printare*) → `POST_PROCESSING` (*Finisare*) → `READY_FOR_PICKUP` / `SHIPPED` (*Gata de ridicare / Expediată*)
      - Separate red badge state for `CANCELLED` (*Anulată*).
-   - Order metadata card (date, delivery method, total `RON`, notes) + item list where each item has an expandable *"Vezi modelul 3D"* panel loading `ModelViewer3D` from `modelPreviewUrl` (with the ordered filament color).
+   - Order metadata card (date, delivery method, total `RON`, notes) + item list where each custom item shows its `quoteStatus` badge (`ESTIMATED` / `QUEUED` / `SLICING` / `COMPLETED` via `getQuoteStatusMeta`) and notes when final PrusaSlicer price is being calculated or ready, plus expandable *"Vezi modelul 3D"* panel loading `ModelViewer3D` (`frameloop="demand"`) from `modelPreviewUrl` (with the ordered filament color).
 
 ## Verification Checklist
 - `npm run build --workspace=apps/client` passes; rebuild `client` container and test on `http://printshop.home`.

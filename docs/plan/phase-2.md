@@ -19,7 +19,7 @@ Replace the Vite starter page in `apps/client` with a clean Romanian e-commerce 
    - Clean hero presenting what the workshop offers (*"Imprimare 3D de calitate, livrare rapidă în România"*).
    - **3 prominent graphic navigation cards/buttons** linking to:
      1. **Printare 3D la Comandă** (`/print-custom`) — upload `.stl` / `.3mf` for instant price & 3D preview.
-     2. **Catalog Produse Gata Făcute** (`/catalog`) — ready-made prints with color selection & 3D view.
+     2. **Catalog Modele 3D** (`/catalog`) — pre-configured 3D models printed to order (no file upload or slicing needed; pick filament color & inspect in 3D — never pre-printed stock).
      3. **Verifică Comanda** (`/comanda`) — track order status & inspect 3D models.
    - *"Cum funcționează"* 3-step strip (1. Încarci/Alegi → 2. Trimiți cererea → 3. Confirmăm telefonic & printăm).
    - Featured catalog preview row fetching `GET /api/catalog?featured=true&limit=4` (static thumbnails + RON price).

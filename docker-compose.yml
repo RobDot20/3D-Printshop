@@ -86,8 +86,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.50"
-          memory: 1536M
+          cpus: "1.00"
+          memory: 1024M
 
   client:
     build:

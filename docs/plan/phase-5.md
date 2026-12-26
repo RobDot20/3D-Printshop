@@ -14,8 +14,8 @@ Deliver the lightweight password-protected `/admin` console for managing incomin
    - Expandable order detail panel/drawer:
      - Status dropdown updating immediately via `PATCH /api/admin/orders/:id/status`.
      - Full address/notes/contact info.
-     - Per-item details (catalog title or custom print settings: layer height, infill, supports, scale, dimensions, weight, time).
-     - Direct download links for custom `.stl`/`.3mf` (`GET /api/admin/quotes/:id/file`) and `.gcode` (`GET /api/admin/quotes/:id/gcode`).
+     - Per-item details (catalog title or custom print settings: quote status badge `ESTIMATED`/`QUEUED`/`SLICING`/`COMPLETED`/`FAILED`, layer height, infill, supports, scale, dimensions, weight, time).
+     - Direct download links for custom `.stl`/`.3mf` (`GET /api/admin/quotes/:id/file`) and `.gcode` (`GET /api/admin/quotes/:id/gcode`), plus a **"Feliază / Refeliază (PrusaSlicer)"** button calling `POST /api/admin/quotes/:id/slice` for deferred or failed quotes.
      - Optional *"Previzualizare 3D"* toggle using `ModelViewer3D`.
 3. **Catalog Tab (`apps/client/src/components/admin/AdminCatalogTab.jsx`):**
    - Table listing all `CatalogModel` rows (including archived ones) with thumbnail, title, category, `RON` price, featured toggle, active status.

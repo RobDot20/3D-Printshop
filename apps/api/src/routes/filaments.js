@@ -1,5 +1,6 @@
 // apps/api/src/routes/filaments.js
 import { Router } from 'express';
+import { SUPPORTED_MATERIALS } from '@printshop/shared';
 import prisma from '../lib/prisma.js';
 
 const router = Router();
@@ -19,15 +20,18 @@ router.get('/', async (req, res) => {
       whereClause.inStock = true;
     }
     if (materialType) {
-      whereClause.materialType = String(materialType).toUpperCase();
+      const normalized = String(materialType).trim().toUpperCase();
+      if (!SUPPORTED_MATERIALS.includes(normalized)) {
+        return res.status(400).json({
+          error: `Material invalid. Valori permise: ${SUPPORTED_MATERIALS.join(', ')}.`,
+        });
+      }
+      whereClause.materialType = normalized;
     }
 
     const filaments = await prisma.filament.findMany({
       where: whereClause,
-      orderBy: [
-        { materialType: 'asc' },
-        { name: 'asc' },
-      ],
+      orderBy: [{ materialType: 'asc' }, { name: 'asc' }],
     });
 
     const formattedFilaments = filaments.map((filament) => ({
@@ -41,7 +45,7 @@ router.get('/', async (req, res) => {
     });
   } catch (error) {
     console.error('[GET /api/filaments] Database error:', error);
-    res.status(500).json({ error: 'Failed to fetch filaments.' });
+    res.status(500).json({ error: 'Nu s-au putut încărca filamentele.' });
   }
 });
 

@@ -1,10 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="ro">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>client</title>
+    <meta
+      name="description"
+      content="Atelier 3D — Printare 3D la comandă din fișiere .STL și .3MF și catalog de modele preconfigurate, printate la comandă cu livrare în România."
+    />
+    <title>Atelier 3D — Printare 3D la Comandă &amp; Catalog Modele</title>
+    <script>
+      try {
+        if (localStorage.getItem('printshop_theme_v1') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

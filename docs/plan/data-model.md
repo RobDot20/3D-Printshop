@@ -5,7 +5,8 @@ Schema file: `apps/api/prisma/schema.prisma` (Prisma 7 + PostgreSQL 16 via `@pri
 ## Enums
 - `Role`: `CUSTOMER`, `ADMIN` (existing; unused in v1 guest flow)
 - `MaterialType`: `PLA`, `PETG`, `ABS`, `TPU`, `ASA`
-- `QuoteStatus`: `QUEUED`, `SLICING`, `COMPLETED`, `FAILED`
+- `QuoteStatus`: `ESTIMATED`, `QUEUED`, `SLICING`, `COMPLETED`, `FAILED`
+  - *(`ESTIMATED` added for two-stage hybrid quoting: saved on `POST /api/quotes` from pure-JS triangle geometry math; deferred PrusaSlicer moves it to `QUEUED` → `SLICING` → `COMPLETED`/`FAILED` after order submit or admin trigger.)*
 - `OrderStatus`: `NEW_REQUEST`, `CONFIRMED`, `PRINTING`, `POST_PROCESSING`, `READY_FOR_PICKUP`, `SHIPPED`, `CANCELLED`
   - *(Replaces v0 values `PENDING_PAYMENT` / `PAID_QUEUED` via Prisma migration.)*
 - `DeliveryMethod`: `COURIER`, `LOCAL_PICKUP`
@@ -46,8 +47,9 @@ Schema file: `apps/api/prisma/schema.prisma` (Prisma 7 + PostgreSQL 16 via `@pri
 
 ### `OrderItem` & Pricing Rule
 - Existing polymorphic structure: `catalogModelId?` XOR `customQuoteId?`, `filamentId`, `quantity`, `unitPrice`.
-- **v1 Pricing Rule:**
-  - Custom quote item: `unitPrice = customQuote.calculatedPrice` (locked at slice time in `RON`).
+- **v1 Pricing Rule (`packages/shared/src/index.js`):**
+  - Shared `PRICING_CONFIG`, `calculateQuotePrice`, `roundUpEstimatePrice`, and `estimatePrintFromGeometry` are the single source of truth across `client`, `api`, and `slicer-worker`.
+  - Custom quote item: starts as `ESTIMATED` with conservative `+8%` buffer rounded **up** to `.00`/`.50` RON; when deferred PrusaSlicer finishes on a `NEW_REQUEST` order, `OrderItem.unitPrice` and `Order.totalPrice` are atomically refined to the exact sliced price before phone confirmation.
   - Catalog item (printed-to-order): `unitPrice = catalogModel.basePrice` in `RON` across in-stock selectable filaments so the product card price always matches checkout.
 
 ## Persistent Volume Paths (`/home/pepe/volumes/printshop/`)

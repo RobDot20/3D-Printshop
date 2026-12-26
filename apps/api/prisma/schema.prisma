@@ -22,6 +22,7 @@ enum MaterialType {
 }
 
 enum QuoteStatus {
+  ESTIMATED
   QUEUED
   SLICING
   COMPLETED
@@ -29,12 +30,18 @@ enum QuoteStatus {
 }
 
 enum OrderStatus {
-  PENDING_PAYMENT
-  PAID_QUEUED
+  NEW_REQUEST
+  CONFIRMED
   PRINTING
   POST_PROCESSING
+  READY_FOR_PICKUP
   SHIPPED
   CANCELLED
+}
+
+enum DeliveryMethod {
+  COURIER
+  LOCAL_PICKUP
 }
 
 model User {
@@ -76,6 +83,7 @@ model CatalogModel {
   description      String
   category         String
   stlFilePath      String      // Stored in /data/catalog/...
+  fileFormat       String      @default("stl")
   thumbnailUrl     String
   basePrice        Decimal     @db.Decimal(10, 2)
   estimatedWeightG Float
@@ -83,6 +91,7 @@ model CatalogModel {
   dimensionsMm     Json        // { "x": 140.0, "y": 90.5, "z": 35.2 }
   popularityScore  Int         @default(0)
   isFeatured       Boolean     @default(false)
+  isActive         Boolean     @default(true)
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
@@ -90,6 +99,7 @@ model CatalogModel {
 
   @@index([popularityScore(sort: Desc)])
   @@index([category])
+  @@index([isActive])
 }
 
 model CustomQuote {
@@ -98,7 +108,8 @@ model CustomQuote {
   user              User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   originalFileName  String
-  stlFilePath       String      // Saved in /data/uploads/<uuid>.stl
+  stlFilePath       String      // Saved in /data/uploads/<ts>-<uuid>.stl|.3mf
+  fileFormat        String      @default("stl")
   gcodeFilePath     String?     // Written by slicer-worker to /data/gcode/<uuid>.gcode
 
   filamentId        String
@@ -124,28 +135,35 @@ model CustomQuote {
 
   @@index([status])
   @@index([userId])
+  @@index([expiresAt])
 }
 
 model Order {
-  id              String      @id @default(uuid())
-  userId          String
-  user            User        @relation(fields: [userId], references: [id])
-  status          OrderStatus @default(PENDING_PAYMENT)
-  totalPrice      Decimal     @db.Decimal(10, 2)
+  id              String         @id @default(uuid())
+  orderCode       String         @unique
+  userId          String?
+  user            User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName    String
+  customerPhone   String
+  customerEmail   String?
+  deliveryMethod  DeliveryMethod @default(COURIER)
+  status          OrderStatus    @default(NEW_REQUEST)
+  totalPrice      Decimal        @db.Decimal(10, 2)
 
-  shippingAddress String
-  city            String
-  county          String
-  postalCode      String
+  shippingAddress String?
+  city            String?
+  county          String?
+  postalCode      String?
   notes           String?
 
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   items           OrderItem[]
 
   @@index([userId])
   @@index([status])
+  @@index([customerPhone])
 }
 
 model OrderItem {
