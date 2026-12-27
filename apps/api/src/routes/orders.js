@@ -160,7 +160,7 @@ router.post('/', ordersLimiter, async (req, res) => {
 
       const customQuotes = quoteIds.length
         ? await tx.customQuote.findMany({
-            where: { id: { in: quoteIds }, status: { in: ['ESTIMATED', 'COMPLETED'] } },
+            where: { id: { in: quoteIds }, status: { in: ['ESTIMATED', 'QUEUED', 'SLICING', 'COMPLETED'] } },
           })
         : [];
       const quoteMap = new Map(customQuotes.map((q) => [q.id, q]));

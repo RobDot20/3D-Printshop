@@ -21,6 +21,8 @@ All monetary values are returned as JSON numbers in `RON` (`lei`). Errors return
 | Method & Path | Query / Body | Response |
 |---|---|---|
 | `POST /api/quotes` | `multipart/form-data`: `model` (`.stl` or `.3mf`, ≤ 50 MB), `filamentId`, `layerHeight` (`0.12\|0.2\|0.28`), `infill` (`10..100`; UI presets `15/25/50/100`), `supportsEnabled` (`true\|false`), `scalePercentage` (`25..500`, default `100`) | `201`: `{ message, quote }` (`status: ESTIMATED`, pure-JS geometry verification, conservative price rounded up to `.00`/`.50` RON, `expiresAt: +7d`, zero PrusaSlicer load) |
+| `GET /api/quotes/slice-cooldown` | — | `200`: `{ cooldownSeconds, cooldownRemainingSec, cooldownUntil }` (per-IP Redis TTL before next on-demand exact slice) |
+| `POST /api/quotes/slice-exact` | JSON: `{ quoteIds: string[] }` (`1..10` IDs; enqueues up to `5` eligible `ESTIMATED`/`FAILED` quotes) | `202` / `200`: `{ message, quotes, enqueuedIds, deferredCount, cooldownSeconds, cooldownRemainingSec, cooldownUntil }`; `429` with `Retry-After` if 100s per-IP Redis cooldown is active |
 | `GET /api/quotes/:id` | — | `CustomQuote` + `filament` (`status`: `ESTIMATED\|QUEUED\|SLICING\|COMPLETED\|FAILED`, `calculatedPrice`, `estimatedWeightG`, `estimatedTimeSec`, `dimensionsMm`, `fileFormat`, `errorMessage`) |
 | `GET /api/quotes/:id/model` | — | Streams sanitized `.stl`/`.3mf` from `/data/uploads` for `ModelViewer3D` |
 
@@ -33,7 +35,7 @@ All monetary values are returned as JSON numbers in `RON` (`lei`). Errors return
 
 Server validation on `POST /api/orders`:
 - Every item must have `quantity` integer `1..50` and an existing `inStock` `filamentId`.
-- Each item must specify exactly one of `catalogModelId` (must be `isActive: true`) or `customQuoteId` (must have `status` in `ESTIMATED` or `COMPLETED`).
+- Each item must specify exactly one of `catalogModelId` (must be `isActive: true`) or `customQuoteId` (must have `status` in `ESTIMATED`, `QUEUED`, `SLICING`, or `COMPLETED`).
 - `totalPrice` and each `unitPrice` are always calculated server-side; client prices are ignored.
 
 ## Admin API (`/api/admin/*`)

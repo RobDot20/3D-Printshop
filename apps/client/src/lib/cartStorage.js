@@ -88,3 +88,55 @@ export function addCartItem(item) {
   writeCartItems(nextItems);
   return { items: nextItems, addedItem, capped };
 }
+
+export function updateCartItemQuantity(key, quantity) {
+  const safeQty = Math.min(
+    MAX_CART_ITEM_QUANTITY,
+    Math.max(1, Math.floor(Number(quantity) || 1)),
+  );
+  const currentItems = readCartItems();
+  const nextItems = currentItems.map((entry) =>
+    entry?.key === key ? { ...entry, quantity: safeQty } : entry,
+  );
+  writeCartItems(nextItems);
+  return nextItems;
+}
+
+export function removeCartItem(key) {
+  const currentItems = readCartItems();
+  const nextItems = currentItems.filter((entry) => entry?.key !== key);
+  writeCartItems(nextItems);
+  return nextItems;
+}
+
+export function clearCartItems() {
+  writeCartItems([]);
+  return [];
+}
+
+export function patchCartItems(patchByKey) {
+  if (!patchByKey || typeof patchByKey !== 'object') {
+    return readCartItems();
+  }
+  const currentItems = readCartItems();
+  let changed = false;
+
+  const nextItems = currentItems.map((entry) => {
+    const patch = entry?.key ? patchByKey[entry.key] : null;
+    if (!patch) {
+      return entry;
+    }
+    const resolved = typeof patch === 'function' ? patch(entry) : patch;
+    if (!resolved || typeof resolved !== 'object') {
+      return entry;
+    }
+    changed = true;
+    return { ...entry, ...resolved };
+  });
+
+  if (changed) {
+    writeCartItems(nextItems);
+    return nextItems;
+  }
+  return currentItems;
+}

@@ -8,7 +8,9 @@ import {
   estimatePrintFromGeometry,
 } from '@printshop/shared';
 import prisma from '../lib/prisma.js';
+import { enqueueQuoteSlicing } from '../lib/enqueueSlice.js';
 import { analyzeMeshFile } from '../lib/meshMetrics.js';
+import { redisConnection } from '../lib/queue.js';
 import { quoteUploadLimiter } from '../lib/rateLimiters.js';
 import {
   UPLOAD_DIR,
@@ -21,6 +23,25 @@ const router = Router();
 
 const QUOTE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const BED_TOLERANCE_MM = 0.05;
+const SLICE_COOLDOWN_SECONDS = 100;
+const MAX_SLICE_BATCH = 5;
+
+function getSliceCooldownKey(req) {
+  const rawIp = req.ip || req.socket?.remoteAddress || 'unknown';
+  return `printshop:slice_cooldown:${rawIp}`;
+}
+
+function buildCooldownPayload(ttlSeconds) {
+  const cooldownRemainingSec = ttlSeconds > 0 ? Math.ceil(ttlSeconds) : 0;
+  return {
+    cooldownSeconds: SLICE_COOLDOWN_SECONDS,
+    cooldownRemainingSec,
+    cooldownUntil:
+      cooldownRemainingSec > 0
+        ? new Date(Date.now() + cooldownRemainingSec * 1000).toISOString()
+        : null,
+  };
+}
 
 function formatQuote(quote) {
   return {
@@ -210,6 +231,143 @@ router.post('/', quoteUploadLimiter, uploadModel.single('model'), async (req, re
     console.error('[POST /api/quotes] Error:', error);
     await fs.unlink(uploadedFilePath).catch(() => {});
     return res.status(500).json({ error: 'Nu s-a putut procesa cererea de ofertă.' });
+  }
+});
+
+/**
+ * GET /api/quotes/slice-cooldown
+ * Returns remaining server-side cooldown (seconds) before this IP can trigger exact slicing again.
+ */
+router.get('/slice-cooldown', async (req, res) => {
+  try {
+    const ttl = await redisConnection.ttl(getSliceCooldownKey(req));
+    return res.json(buildCooldownPayload(ttl));
+  } catch (error) {
+    console.error('[GET /api/quotes/slice-cooldown] Error:', error);
+    return res.status(500).json({ error: 'Nu s-a putut verifica timpul de așteptare.' });
+  }
+});
+
+/**
+ * POST /api/quotes/slice-exact
+ * Body: { quoteIds: string[] }
+ * Enqueues on-demand low-priority PrusaSlicer slicing for eligible custom quotes (ESTIMATED/FAILED),
+ * enforcing a 100-second per-IP Redis cooldown.
+ */
+router.post('/slice-exact', async (req, res) => {
+  try {
+    const rawIds = req.body?.quoteIds;
+    if (!Array.isArray(rawIds)) {
+      return res.status(400).json({ error: 'Lista quoteIds este obligatorie.' });
+    }
+
+    const uniqueIds = [
+      ...new Set(
+        rawIds
+          .filter((id) => typeof id === 'string')
+          .map((id) => id.trim())
+          .filter(Boolean),
+      ),
+    ];
+
+    if (uniqueIds.length === 0 || uniqueIds.length > 10) {
+      return res.status(400).json({
+        error: 'Trimite între 1 și 10 oferte personalizate pentru calculul exact.',
+      });
+    }
+
+    const foundQuotes = await prisma.customQuote.findMany({
+      where: { id: { in: uniqueIds } },
+      include: { filament: true },
+    });
+
+    if (foundQuotes.length === 0) {
+      return res.status(404).json({ error: 'Ofertele selectate nu au fost găsite.' });
+    }
+
+    const now = new Date();
+    const validQuotes = foundQuotes.filter((q) => !q.expiresAt || q.expiresAt >= now);
+    if (validQuotes.length === 0) {
+      return res.status(400).json({
+        error: 'Oferta personalizată a expirat. Te rugăm să încarci din nou modelul 3D.',
+      });
+    }
+
+    const cooldownKey = getSliceCooldownKey(req);
+    const eligible = validQuotes.filter(
+      (q) => q.status === 'ESTIMATED' || q.status === 'FAILED',
+    );
+
+    if (eligible.length === 0) {
+      const ttl = await redisConnection.ttl(cooldownKey);
+      const allCompleted = validQuotes.every((q) => q.status === 'COMPLETED');
+      return res.status(allCompleted ? 200 : 202).json({
+        message: allCompleted
+          ? 'Prețul exact PrusaSlicer este deja calculat.'
+          : 'Felierea exactă în PrusaSlicer este deja în curs.',
+        quotes: validQuotes.map(formatQuote),
+        enqueuedIds: [],
+        deferredCount: 0,
+        ...buildCooldownPayload(ttl),
+      });
+    }
+
+    const batch = eligible.slice(0, MAX_SLICE_BATCH);
+    const acquired = await redisConnection.set(
+      cooldownKey,
+      String(Date.now()),
+      'EX',
+      SLICE_COOLDOWN_SECONDS,
+      'NX',
+    );
+
+    if (!acquired) {
+      const ttl = await redisConnection.ttl(cooldownKey);
+      const retryAfterSec = ttl > 0 ? ttl : SLICE_COOLDOWN_SECONDS;
+      res.setHeader('Retry-After', String(retryAfterSec));
+      return res.status(429).json({
+        error: `Poți calcula din nou prețul exact peste ${retryAfterSec} secunde (protecție server).`,
+        retryAfterSec,
+        ...buildCooldownPayload(retryAfterSec),
+      });
+    }
+
+    const updatedMap = new Map(validQuotes.map((q) => [q.id, q]));
+    const enqueuedIds = [];
+
+    for (const quote of batch) {
+      try {
+        const isRetry = quote.status === 'FAILED' || Boolean(quote.bullMqJobId);
+        const updatedQuote = await enqueueQuoteSlicing(quote, quote.filament, { isRetry });
+        updatedMap.set(quote.id, updatedQuote);
+        enqueuedIds.push(quote.id);
+      } catch (enqueueErr) {
+        console.error(
+          `[POST /api/quotes/slice-exact] Failed to enqueue quote ${quote.id}:`,
+          enqueueErr.message,
+        );
+      }
+    }
+
+    if (enqueuedIds.length === 0) {
+      await redisConnection.del(cooldownKey).catch(() => {});
+      return res.status(500).json({
+        error: 'Nu s-a putut porni felierea PrusaSlicer. Încearcă din nou.',
+      });
+    }
+
+    const updatedQuotes = validQuotes.map((q) => updatedMap.get(q.id) || q);
+
+    return res.status(202).json({
+      message: 'Felierea exactă în PrusaSlicer a pornit.',
+      quotes: updatedQuotes.map(formatQuote),
+      enqueuedIds,
+      deferredCount: Math.max(0, eligible.length - batch.length),
+      ...buildCooldownPayload(SLICE_COOLDOWN_SECONDS),
+    });
+  } catch (error) {
+    console.error('[POST /api/quotes/slice-exact] Error:', error);
+    return res.status(500).json({ error: 'Nu s-a putut porni verificarea exactă a prețului.' });
   }
 });
 

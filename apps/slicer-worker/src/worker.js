@@ -319,7 +319,7 @@ async function processSlicingJob(job) {
     }
 
     return savedQuote;
-  });
+  }, { maxWait: 10_000, timeout: 15_000 });
 
   console.log(
     `[Worker] Completed Quote ${quoteId}: ${dimensionsMm.x}x${dimensionsMm.y}x${dimensionsMm.z}mm, ${filamentGrams}g, ${printTimeSeconds}s -> ${totalPrice} RON`
@@ -341,12 +341,16 @@ const worker = new Worker(
       console.error(`[Worker] Job ${job.id} failed:`, error.message);
 
       if (job.data?.quoteId) {
+        const maxAttempts = Number(job.opts?.attempts ?? 1);
+        const willRetry =
+          !(error instanceof UnrecoverableError) && job.attemptsMade + 1 < maxAttempts;
+
         await prisma.customQuote
           .update({
             where: { id: job.data.quoteId },
             data: {
-              status: 'FAILED',
-              errorMessage: error.message,
+              status: willRetry ? 'QUEUED' : 'FAILED',
+              errorMessage: willRetry ? null : error.message,
             },
           })
           .catch((dbErr) => console.error('[Worker] Failed to update quote status:', dbErr));

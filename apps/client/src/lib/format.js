@@ -15,6 +15,25 @@ const dimensionFormatter = new Intl.NumberFormat('ro-RO', {
   maximumFractionDigits: 1,
 });
 
+const orderDateFormatter = new Intl.DateTimeFormat('ro-RO', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+export function formatOrderDate(value) {
+  if (!value) {
+    return '—';
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  return orderDateFormatter.format(date);
+}
+
 export function formatRon(price) {
   const num = Number(price);
   if (price === null || price === undefined || price === '' || !Number.isFinite(num)) {

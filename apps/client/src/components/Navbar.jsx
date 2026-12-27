@@ -12,7 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { CART_STORAGE_KEY, CART_UPDATED_EVENT, getCartItemCount } from '../lib/cartStorage.js';
+import { useCart } from '../context/cartContext.js';
 import { applyTheme, getStoredTheme } from '../lib/theme.js';
 
 const NAV_LINKS = [
@@ -44,7 +44,7 @@ export default function Navbar() {
     setMenuOpenForKey((prev) => (prev === location.key ? null : location.key));
   const closeMobileMenu = () => setMenuOpenForKey(null);
 
-  const [cartCount, setCartCount] = useState(() => getCartItemCount());
+  const { itemCount: cartCount } = useCart();
   const [theme, setTheme] = useState(() => getStoredTheme());
 
   useEffect(() => {
@@ -56,21 +56,6 @@ export default function Navbar() {
     setTheme(next);
     applyTheme(next);
   };
-
-  useEffect(() => {
-    const syncCartCount = () => setCartCount(getCartItemCount());
-    const handleStorage = (event) => {
-      if (event.key === null || event.key === CART_STORAGE_KEY) {
-        syncCartCount();
-      }
-    };
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener(CART_UPDATED_EVENT, syncCartCount);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener(CART_UPDATED_EVENT, syncCartCount);
-    };
-  }, []);
 
   const handleSearchSubmit = (event) => {
     event.preventDefault();
