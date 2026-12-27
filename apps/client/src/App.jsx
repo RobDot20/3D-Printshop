@@ -1,7 +1,8 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
-import { FileQuestion, ShieldCheck } from 'lucide-react';
+import { FileQuestion } from 'lucide-react';
 import Layout from './components/Layout.jsx';
 import { CartProvider } from './context/CartContext.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 import CartPage from './pages/CartPage.jsx';
 import CatalogPage from './pages/CatalogPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
@@ -33,17 +34,7 @@ export default function App() {
 
             <Route path="comanda/:orderCode" element={<OrderLookupPage />} />
 
-            <Route
-              path="admin"
-              element={
-                <PlaceholderPage
-                  title="Panou Administrare"
-                  description="Consola protejată pentru gestionarea comenzilor, descărcarea fișierelor .STL/.3MF/.GCODE, administrarea catalogului și a filamentelor va fi disponibilă în Faza 5."
-                  phaseLabel="În lucru · Faza 5"
-                  icon={ShieldCheck}
-                />
-              }
-            />
+            <Route path="admin" element={<AdminPage />} />
 
             <Route
               path="*"

@@ -339,19 +339,23 @@ html.dark .bg-slate-200 {
   background-color: #343942;
 }
 
-html.dark .bg-brand-100 {
+html.dark .bg-brand-100,
+html.dark .hover\:bg-brand-100:hover {
   background-color: rgba(37, 99, 235, 0.25);
 }
 
-html.dark .bg-emerald-100 {
+html.dark .bg-emerald-100,
+html.dark .hover\:bg-emerald-100:hover {
   background-color: rgba(16, 185, 129, 0.22);
 }
 
-html.dark .bg-amber-100 {
+html.dark .bg-amber-100,
+html.dark .hover\:bg-amber-100:hover {
   background-color: rgba(245, 158, 11, 0.22);
 }
 
-html.dark .bg-rose-100 {
+html.dark .bg-rose-100,
+html.dark .hover\:bg-rose-100:hover {
   background-color: rgba(225, 29, 72, 0.22);
 }
 

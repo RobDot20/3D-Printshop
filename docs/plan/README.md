@@ -2,7 +2,7 @@
 
 Romanian (`RO`) 3D printing storefront & custom slicing platform (`RON` pricing) with `.stl`/`.3mf` quotes, an eMAG-style printed-to-order catalog with Three.js 3D previews, phone-confirmed guest orders, and a lightweight `/admin` panel.
 
-**Current Phase:** Phase 5 — Admin Dashboard (`/admin`) & End-to-End Verification (Phase 4 Complete)
+**Current Phase:** Phase 5 Complete — v1 MVP Delivered & Verified Live
 
 | File | When to read |
 |---|---|

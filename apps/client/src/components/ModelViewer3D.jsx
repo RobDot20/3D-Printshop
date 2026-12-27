@@ -516,7 +516,10 @@ export default function ModelViewer3D({
         if (source instanceof Blob) {
           buffer = await source.arrayBuffer();
         } else if (typeof source === 'string') {
-          const response = await fetch(source, { signal: controller.signal });
+          const response = await fetch(source, {
+            signal: controller.signal,
+            credentials: source.startsWith('/api/admin') ? 'include' : 'same-origin',
+          });
           if (!response.ok) {
             throw new Error('Nu am putut descărca modelul 3D de pe server.');
           }
